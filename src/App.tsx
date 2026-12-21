@@ -303,11 +303,42 @@ type ProjectFilter = (typeof projectFilters)[number];
 function App() {
   const [openProject, setOpenProject] = useState<ProjectInfo | null>(pageFromHash);
   const initialized = useRef(false);
+  const backgroundRef = useRef<HTMLDivElement>(null);
+  const projectsRef = useRef<HTMLElement>(null);
   const [filter, setFilter] = useState<ProjectFilter>('All');
   const filteredProjects =
     filter === 'All'
       ? projects
       : projects.filter((p) => (p.category ?? 'Robotics') === filter);
+
+  // Dim the background as the Projects section scrolls up into view. Writes
+  // straight to the DOM so scrolling doesn't re-render the page.
+  useEffect(() => {
+    const DIMMED = 0.35; // background opacity once Projects fills the view
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const bg = backgroundRef.current;
+      const projects = projectsRef.current;
+      if (!bg || !projects) return;
+      const vh = window.innerHeight;
+      // 0 while Projects is below the fold, 1 once its top reaches 40% down.
+      const top = projects.getBoundingClientRect().top;
+      const progress = Math.min(1, Math.max(0, (vh - top) / (vh * 0.6)));
+      bg.style.opacity = String(1 - (1 - DIMMED) * progress);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
 
   // Each page gets a history entry so the browser's back/forward buttons move
   // between home and a project instead of leaving the site. A deep link is
@@ -338,7 +369,7 @@ function App() {
   return (
     <div className="min-h-screen bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100">
       {/* Falling-light background, dimmed behind the text column by .lightfall-dim */}
-      <div className="lightfall-dim fixed inset-0 z-0">
+      <div ref={backgroundRef} className="lightfall-dim fixed inset-0 z-0">
         <Lightfall
           colors={['#ffffff']}
           backgroundColor="#94a3b8"
@@ -462,7 +493,7 @@ function App() {
         {[
           { heading: 'Projects', items: filteredProjects, filters: true },
         ].map(({ heading, items, filters }) => (
-        <section key={heading} className="mt-16">
+        <section key={heading} ref={heading === 'Projects' ? projectsRef : undefined} className="mt-16">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-neutral-500">
               {heading}
