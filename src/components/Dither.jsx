@@ -7,6 +7,9 @@ import * as THREE from 'three';
 
 import './Dither.css';
 
+// Higher = snappier. 4 means the effect catches up to the cursor in about 1s.
+const MOUSE_FOLLOW_RATE = 4;
+
 const waveVertexShader = `
 precision highp float;
 varying vec2 vUv;
@@ -208,7 +211,7 @@ function DitheredWaves({
   }, [size, gl]);
 
   const prevColor = useRef([...waveColor]);
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, delta) => {
     if (!mesh.current) return;
     const u = mesh.current.material.uniforms;
 
@@ -229,7 +232,10 @@ function DitheredWaves({
     u.mouseRadius.value = mouseRadius;
 
     if (enableMouseInteraction) {
-      u.mousePos.value.copy(mouseRef.current);
+      // Ease toward the pointer so the clearing trails ~1s behind the cursor.
+      // Frame-rate independent: closes ~98% of the gap in one second.
+      const t = 1 - Math.exp(-MOUSE_FOLLOW_RATE * delta);
+      u.mousePos.value.lerp(mouseRef.current, t);
     }
   });
 

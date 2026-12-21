@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Analytics } from '@vercel/analytics/react';
-import Dither from './components/Dither';
+import Lightfall from './components/Lightfall';
 import ProjectModal, { ProjectInfo } from './components/ProjectModal';
 
 const RESUME_URL =
@@ -175,6 +175,10 @@ const projects: ProjectInfo[] = [
 const uwasic: ProjectInfo = {
   title: 'Digital Design at UWASIC',
   logo: require('./assets/uwasic-logo.png'),
+  role: 'RTL Design & Verification Member',
+  organization: 'UWASIC',
+  start: '2026-03',
+  summary: 'Ethernet Parser and Ray Tracer',
   images: [
     require('./assets/ethernet1.png'),
     require('./assets/ethernet2.png'),
@@ -214,7 +218,14 @@ const uwasic: ProjectInfo = {
 
 const skyjack: ProjectInfo = {
   title: 'Electrical Engineering Co-op at Skyjack (Linamar)',
-  logo: require('./assets/skyjack-logo.png'),
+  logo: require('./assets/skyjack-icon.png'),
+  role: 'Electrical Engineering',
+  organization: 'Skyjack Inc.',
+  employmentType: 'Co-op',
+  start: '2026-05',
+  end: '2026-08',
+  location: 'Guelph, ON',
+  summary: 'Testing, validation and electrical harness design',
   description:
     'Tested and debugged machine dashboards, automated dashboard creation in MATLAB/Simulink, and designed a custom PCB to replace a boom lift wiring harness.',
   details: 'Guelph, ON · May – Aug 2026',
@@ -231,7 +242,48 @@ const skyjack: ProjectInfo = {
   links: [{ label: 'Skyjack', url: 'https://www.skyjack.com/' }],
 };
 
-const experience: ProjectInfo[] = [uwasic, skyjack];
+const skyjackAdvancedEng: ProjectInfo = {
+  title: 'Advanced Engineering/Innovations at Skyjack',
+  logo: require('./assets/skyjack-icon.png'),
+  role: 'Advanced Engineering/Innovations',
+  organization: 'Skyjack Inc.',
+  employmentType: 'Co-op',
+  start: '2026-11',
+  summary: 'Incoming W27',
+  description: 'Incoming Winter 2027 co-op on the Advanced Engineering/Innovations team at Skyjack.',
+  links: [{ label: 'Skyjack', url: 'https://www.skyjack.com/' }],
+};
+
+const stealth: ProjectInfo = {
+  title: 'Engineering at Stealth Startup',
+  logo: require('./assets/stealth-logo.png'),
+  logoShape: 'circle',
+  role: 'Engineering',
+  organization: 'Stealth Startup',
+  start: '2026-10',
+  summary: 'Inference Hardware',
+  description: 'Engineering at a stealth startup building inference hardware.',
+};
+
+const experience: ProjectInfo[] = [skyjackAdvancedEng, stealth, uwasic, skyjack];
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "Nov 2026 - Present · 2 mos", counting months inclusively like LinkedIn. */
+const formatTenure = (start: string, end?: string) => {
+  const [sy, sm] = start.split('-').map(Number);
+  const now = new Date();
+  const [ey, em] = end ? end.split('-').map(Number) : [now.getFullYear(), now.getMonth() + 1];
+  const total = Math.max(1, (ey - sy) * 12 + (em - sm) + 1);
+  const yrs = Math.floor(total / 12);
+  const mos = total % 12;
+  const length = [
+    yrs ? `${yrs} yr${yrs > 1 ? 's' : ''}` : '',
+    mos ? `${mos} mo${mos > 1 ? 's' : ''}` : '',
+  ].filter(Boolean).join(' ');
+  const label = (y: number, m: number) => `${MONTHS[m - 1]} ${y}`;
+  return `${label(sy, sm)} - ${end ? label(ey, em) : 'Present'} · ${length}`;
+};
 
 /** Everything reachable as its own page, i.e. everything with a URL. */
 const pages: ProjectInfo[] = [...projects, ...experience];
@@ -243,66 +295,6 @@ const slugify = (title: string) =>
 const pageFromHash = (): ProjectInfo | null => {
   const slug = window.location.hash.replace(/^#\/?/, '');
   return pages.find((page) => slugify(page.title) === slug) ?? null;
-};
-
-interface Track {
-  name: string;
-  artist: string;
-  image: string;
-  url: string;
-}
-
-/** Most recently played Spotify track. Best-effort; failures hide the card. */
-const LastPlayed: React.FC = () => {
-  const [track, setTrack] = useState<Track | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/spotify/recently-played')
-      .then((r) => {
-        if (!r.ok) throw new Error(String(r.status));
-        return r.json();
-      })
-      .then((data) => {
-        if (!cancelled && data.track) setTrack(data.track);
-      })
-      .catch(() => {
-        /* silently hide the card */
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  if (!track) return null;
-
-  return (
-    <a
-      href={track.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="group mt-8 flex items-center gap-4"
-    >
-      {track.image && (
-        <img
-          src={track.image}
-          alt={track.name}
-          className="h-12 w-12 shrink-0 border border-neutral-200 object-cover dark:border-neutral-800"
-        />
-      )}
-      <div className="min-w-0">
-        <div className="font-mono text-[10px] uppercase tracking-[0.25em] text-neutral-500">
-          Last played on Spotify
-        </div>
-        <div className="mt-0.5 truncate text-sm">
-          <span className="font-medium text-neutral-900 underline-offset-4 group-hover:underline dark:text-neutral-100">
-            {track.name}
-          </span>
-          <span className="text-neutral-500"> · {track.artist}</span>
-        </div>
-      </div>
-    </a>
-  );
 };
 
 const useTheme = () => {
@@ -378,17 +370,22 @@ function App() {
 
   return (
     <div className="min-h-screen bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100">
-      {/* Dithered wave background; inverted in light mode to stay black/grey */}
-      <div className="dither-fade fixed inset-0 z-0 opacity-60 invert dark:opacity-100 dark:invert-0">
-        <Dither
-          waveColor={[0.35, 0.35, 0.35]}
-          disableAnimation={false}
-          enableMouseInteraction={true}
-          mouseRadius={0.3}
-          colorNum={4}
-          waveAmplitude={0.3}
-          waveFrequency={3}
-          waveSpeed={0.05}
+      {/* Falling-light background, dimmed behind the text column by .lightfall-dim */}
+      <div className="lightfall-dim fixed inset-0 z-0">
+        <Lightfall
+          colors={['#ffffff']}
+          backgroundColor="#94a3b8"
+          speed={0.3}
+          streakCount={2}
+          streakWidth={0.8}
+          twinkle={0.3}
+          backgroundGlow={0.1}
+          headGlow={0.6}
+          bloom={0.35}
+          mouseInteraction={false}
+          holdToWarp
+          intro
+          lightMode={!dark}
         />
       </div>
 
@@ -437,8 +434,67 @@ function App() {
           </p>
         </header>
 
+        {/* Experience, LinkedIn-style */}
+        <section className="mt-16">
+          <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-neutral-500">
+            Experience
+          </h2>
+          <ul className="mt-6 divide-y divide-neutral-200 dark:divide-neutral-800">
+            {experience.map((entry) => (
+              <li key={entry.title} className="py-5 first:pt-0">
+                <div
+                  className="group flex cursor-pointer gap-4"
+                  onClick={() => openPage(entry)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      openPage(entry);
+                    }
+                  }}
+                  role="button"
+                  tabIndex={0}
+                >
+                  {entry.logo ? (
+                    <img
+                      src={entry.logo}
+                      alt={`${entry.organization ?? entry.title} logo`}
+                      className={`h-12 w-12 shrink-0 object-cover ${
+                        entry.logoShape === 'circle' ? 'rounded-full' : 'rounded-md'
+                      }`}
+                    />
+                  ) : (
+                    <div className="h-12 w-12 shrink-0 rounded-md bg-neutral-200 dark:bg-neutral-800" />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-3">
+                      <h3 className="text-lg font-semibold tracking-tight underline-offset-4 group-hover:underline">
+                        {entry.role ?? entry.title}
+                      </h3>
+                      {entry.start && !entry.end && (
+                        <span className="shrink-0 rounded-md bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
+                          Present
+                        </span>
+                      )}
+                    </div>
+                    {entry.organization && (
+                      <p className="text-sm text-neutral-800 dark:text-neutral-200">
+                        {[entry.organization, entry.employmentType].filter(Boolean).join(' · ')}
+                      </p>
+                    )}
+                    {entry.start && (
+                      <p className="text-sm text-neutral-500">{formatTenure(entry.start, entry.end)}</p>
+                    )}
+                    {entry.summary && (
+                      <p className="mt-2 text-sm text-neutral-700 dark:text-neutral-300">{entry.summary}</p>
+                    )}
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+
         {[
-          { heading: 'Experience', items: experience, filters: false },
           { heading: 'Projects', items: filteredProjects, filters: true },
         ].map(({ heading, items, filters }) => (
         <section key={heading} className="mt-16">
@@ -559,7 +615,6 @@ function App() {
               CAD
             </p>
           </div>
-          <LastPlayed />
         </section>
 
         <footer className="mt-20 border-t border-neutral-200 pt-6 text-sm text-neutral-500 dark:border-neutral-800">

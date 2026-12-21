@@ -43,16 +43,17 @@
   }
 }
 
-/* Softly fades the background effect out behind the centered text column.
-   Fully transparent across the content width, blending back in over ~300px
-   on each side, no hard edges. */
-.dither-fade {
+/* Dims the background behind the centered text column so the streaks there
+   glow less than at the sides. --lightfall-center is how much of the effect
+   survives in the middle (1 = no dimming); it eases back to full over ~300px. */
+.lightfall-dim {
+  --lightfall-center: rgba(0, 0, 0, 0.5);
   -webkit-mask-image: linear-gradient(
     to right,
     black,
     black calc(50% - 680px),
-    transparent calc(50% - 380px),
-    transparent calc(50% + 380px),
+    var(--lightfall-center) calc(50% - 380px),
+    var(--lightfall-center) calc(50% + 380px),
     black calc(50% + 680px),
     black
   );
@@ -60,8 +61,8 @@
     to right,
     black,
     black calc(50% - 680px),
-    transparent calc(50% - 380px),
-    transparent calc(50% + 380px),
+    var(--lightfall-center) calc(50% - 380px),
+    var(--lightfall-center) calc(50% + 380px),
     black calc(50% + 680px),
     black
   );

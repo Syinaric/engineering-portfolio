@@ -18,6 +18,17 @@ export interface ProjectInfo {
   images?: string[];
   // Company logo, shown beside the title in the Experience list.
   logo?: string;
+  // Experience entries: job title, employer and dates, shown LinkedIn-style.
+  role?: string;
+  organization?: string;
+  employmentType?: string;
+  // 'YYYY-MM'; omit end for a current role.
+  start?: string;
+  end?: string;
+  location?: string;
+  // One-liner under the dates in the Experience list.
+  summary?: string;
+  logoShape?: 'square' | 'circle';
   // Filter group on the home page; projects without one go under Robotics.
   category?: 'ASIC' | 'Machine Learning' | 'Robotics';
   // Bulleted breakdown shown in the detail view, one block per sub-project.
